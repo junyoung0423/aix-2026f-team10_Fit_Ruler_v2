@@ -184,6 +184,18 @@ def test_mask_turns_on_the_photo_check_and_the_guide_option(tmp_path, media, cap
     assert (out / "artifacts" / "f5_render_mask.png").is_file()
     printed = capsys.readouterr().out
     assert "사진 핏 확인 켬" in printed and "사진 기준 그림 켬" in printed
+    assert "사람 정하지 않음(a real person)" in printed
+
+
+def test_person_names_an_adult_man_in_the_plan(tmp_path, media, capsys):
+    code = tool.main(["--input", str(media["render"]), "--name", "f7", "--out-dir",
+                      str(tmp_path / "out"), "--person", "man"])
+
+    assert code == tool.EXIT_OK
+    plan = json.loads((tmp_path / "out" / "f7" / "plan.json").read_text(encoding="utf-8"))
+    assert plan["photo_person"] == "man"
+    assert "Make it a real adult man" in plan["prompts"]["photo"]
+    assert "사람 man" in capsys.readouterr().out
 
 
 def test_a_missing_mask_file_is_a_setup_error(tmp_path, media, capsys):

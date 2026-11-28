@@ -550,6 +550,22 @@ def test_factory_builds_with_the_submit_retry_guard_and_the_photo_check(tmp_path
     assert realizer.photo_check == CHECK  # 사진 핏 확인은 검증 어댑터와 같은 기준
 
 
+def test_factory_reads_the_person_from_the_environment(tmp_path, monkeypatch):
+    pytest.importorskip("fal_client")
+    from fitting.adapters.fal_fitroom.factory import make_fitroom_realizer
+    from server.wiring import AdapterConfigError
+
+    monkeypatch.delenv("FIT_REALIZE_PERSON", raising=False)
+    assert make_fitroom_realizer(settings_for(tmp_path, key=True)).options.photo_person is None
+    monkeypatch.setenv("FIT_REALIZE_PERSON", " man ")
+    assert make_fitroom_realizer(settings_for(tmp_path, key=True)).options.photo_person == "man"
+    monkeypatch.setenv("FIT_REALIZE_PERSON", "")  # 비어 있으면 정하지 않는다
+    assert make_fitroom_realizer(settings_for(tmp_path, key=True)).options.photo_person is None
+    monkeypatch.setenv("FIT_REALIZE_PERSON", "child")
+    with pytest.raises(AdapterConfigError, match="FIT_REALIZE_PERSON"):
+        make_fitroom_realizer(settings_for(tmp_path, key=True))
+
+
 def test_media_factory_turns_on_the_fitroom_check(tmp_path):
     from fitting.adapters.media.factory import make_validator
 
@@ -705,3 +721,29 @@ def test_the_guide_is_off_by_default_and_skipped_without_the_render_mask(tmp_pat
     realizer.realize(request(), GARMENT)
     assert client.submits[0][1]["image_urls"] == ["https://fal.example/upload/render_still.png"]
     assert realizer.plan(request(), GARMENT)["photo_guide"] == "off"
+
+
+# --- 사진·회전 문장의 사람 ----------------------------------------------------------------------
+
+
+def test_the_person_is_unspecified_by_default(tmp_path, media):
+    assert FitRoomOptions().photo_person is None
+    client = FakeFal()
+    realizer = make(tmp_path, media, client)
+    result = realizer.realize(request(), GARMENT)
+    assert "Make it a real person with natural skin" in client.submits[0][1]["prompt"]
+    assert result.tool_versions["photo_person"] == "unspecified"
+    assert realizer.plan(request(), GARMENT)["photo_person"] == "unspecified"
+
+
+def test_the_person_option_names_an_adult_man_in_the_photo_and_the_turn(tmp_path, media):
+    client = FakeFal()
+    realizer = make(tmp_path, media, client, photo_person="man")
+    result = realizer.realize(request(), GARMENT)
+    photo, pose, turn = (submit[1] for submit in client.submits)
+    assert "Make it a real adult man with natural skin" in photo["prompt"]
+    assert "A real adult man stands on the same spot" in turn["prompt"]
+    assert "adult man" not in pose["prompt"]  # 자세 사진은 '같은 사람'으로 둔다
+    assert result.tool_versions["photo_person"] == "man"
+    plan = realizer.plan(request(), GARMENT)
+    assert plan["photo_person"] == "man" and plan["prompts"]["person"] == "adult man"

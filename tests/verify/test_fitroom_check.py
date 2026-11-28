@@ -47,7 +47,8 @@ def test_criteria_come_from_the_experiments():
     assert VIDEO.end_frame_gap_max == 6.0  # 4초 1/4 바퀴 왕복 1.8~5.0 (1.0.0은 8초 한 바퀴 4.0)
     assert VIDEO.jump_ratio_max == 3.5  # 정상 1.6~3.0 · 장면이 끊긴 영상 4.0~4.3
     assert VIDEO.jump_median_floor == 2.0  # 실제 회전 영상 중앙값 3.1~4.4
-    # 1.2.0: 실제 8초 한 바퀴 7편 0.6~6.5(6.5는 옆모습 그늘). 1.1.0까지 6.0(Veo 2.7~5.0 · LTX 6.4~8.9)
+    # 1.2.0: 실제 8초 한 바퀴 7편 0.6~6.5(6.5는 옆모습 그늘).
+    # 1.1.0까지 6.0(Veo 2.7~5.0 · LTX 6.4~8.9)
     assert VIDEO.lightness_range_max == 8.0
     assert VIDEO.lightness_weight == 2.55
     assert VIDEO.garment_min_fraction == 0.01  # 9편 시점마다 옷 비율 최소 0.094
