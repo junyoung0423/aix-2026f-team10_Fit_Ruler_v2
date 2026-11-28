@@ -566,6 +566,27 @@ def test_factory_reads_the_person_from_the_environment(tmp_path, monkeypatch):
         make_fitroom_realizer(settings_for(tmp_path, key=True))
 
 
+def test_factory_turns_on_the_photo_guide_from_the_environment(tmp_path, monkeypatch):
+    pytest.importorskip("fal_client")
+    from fitting.adapters.fal_fitroom.factory import make_fitroom_realizer
+    from server.wiring import AdapterConfigError
+
+    monkeypatch.delenv("FIT_REALIZE_PERSON", raising=False)
+    monkeypatch.delenv("FIT_REALIZE_PHOTO_GUIDE", raising=False)
+    realizer = make_fitroom_realizer(settings_for(tmp_path, key=True))
+    assert realizer.options.photo_mask_reference is False
+    for on in ("1", "true", " On "):
+        monkeypatch.setenv("FIT_REALIZE_PHOTO_GUIDE", on)
+        realizer = make_fitroom_realizer(settings_for(tmp_path, key=True))
+        assert realizer.options.photo_mask_reference is True
+    monkeypatch.setenv("FIT_REALIZE_PHOTO_GUIDE", "0")
+    realizer = make_fitroom_realizer(settings_for(tmp_path, key=True))
+    assert realizer.options.photo_mask_reference is False
+    monkeypatch.setenv("FIT_REALIZE_PHOTO_GUIDE", "maybe")
+    with pytest.raises(AdapterConfigError, match="FIT_REALIZE_PHOTO_GUIDE"):
+        make_fitroom_realizer(settings_for(tmp_path, key=True))
+
+
 def test_media_factory_turns_on_the_fitroom_check(tmp_path):
     from fitting.adapters.media.factory import make_validator
 

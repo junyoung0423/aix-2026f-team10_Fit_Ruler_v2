@@ -13,6 +13,9 @@ BLENDER_EXE)를 넘긴다. 없으면 실사화가 fal을 부르기 전에 멈춘
 
 사진 문장에 붙일 사람은 환경변수 `FIT_REALIZE_PERSON`("man"·"woman")으로 정한다. 비어 있으면 정하지
 않는다. 앱에 성별 입력이 없어서, 한 사람만 보이는 시연 서버처럼 필요할 때만 켠다.
+
+사진 기준 그림(렌더 옷 영역 흰 실루엣을 사진 단계의 둘째 그림으로)은 환경변수
+`FIT_REALIZE_PHOTO_GUIDE`(1·true·on·yes)로 켠다. 비어 있거나 0·false·off·no면 끈다(기본).
 """
 
 from __future__ import annotations
@@ -25,11 +28,14 @@ from .prompts import PERSONS
 from .realizer import FitRoomOptions, FitRoomRealizer, PhotoCheck
 
 PERSON_ENV = "FIT_REALIZE_PERSON"
+GUIDE_ENV = "FIT_REALIZE_PHOTO_GUIDE"
+_ON, _OFF = {"1", "true", "on", "yes"}, {"", "0", "false", "off", "no"}
 
 
 def make_fitroom_realizer(settings: AdapterSettings) -> FitRoomRealizer:
     """Raises: AdapterConfigError — FAL_KEY가 없거나, 선택 의존성 `realize`가 설치되지 않았거나,
-    사진 핏 확인 설정을 읽지 못했거나, `FIT_REALIZE_PERSON`이 모르는 값이다."""
+    사진 핏 확인 설정을 읽지 못했거나, `FIT_REALIZE_PERSON`·`FIT_REALIZE_PHOTO_GUIDE`가 모르는
+    값이다."""
     if not settings.fal_key_present:
         raise AdapterConfigError(
             "FAL_KEY가 비어 있습니다. 환경변수나 .env에 fal API 키를 넣으세요(값은 커밋하지 "
@@ -60,6 +66,9 @@ def make_fitroom_realizer(settings: AdapterSettings) -> FitRoomRealizer:
         raise AdapterConfigError(
             f"{PERSON_ENV}는 {', '.join(PERSONS)} 중 하나여야 합니다: {person}"
         )
+    guide = (os.environ.get(GUIDE_ENV) or "").strip().lower()
+    if guide not in _ON | _OFF:
+        raise AdapterConfigError(f"{GUIDE_ENV}는 1·0(true·false, on·off)이어야 합니다: {guide}")
     version = getattr(fal_client, "__version__", None) or "unknown"
     queue = FalQueueClient(fal_client)
     return FitRoomRealizer(
@@ -69,5 +78,5 @@ def make_fitroom_realizer(settings: AdapterSettings) -> FitRoomRealizer:
         client_version=f"{version} (submit_retry_guard={'on' if queue.retry_guard else 'off'})",
         blender_path=settings.blender_path,
         photo_check=check,
-        options=FitRoomOptions(photo_person=person),
+        options=FitRoomOptions(photo_person=person, photo_mask_reference=guide in _ON),
     )
