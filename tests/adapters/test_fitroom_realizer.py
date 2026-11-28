@@ -555,7 +555,7 @@ def test_media_factory_turns_on_the_fitroom_check(tmp_path):
 
     validator = make_validator(settings_for(tmp_path, key=False))
     assert validator.fitroom is not None
-    assert validator.tool_versions()["fitroom_config"] == "fitroom_check_v1@1.1.0"
+    assert validator.tool_versions()["fitroom_config"] == "fitroom_check_v1@1.2.0"
 
 
 # --- 사진 핏 확인 ---------------------------------------------------------------------------

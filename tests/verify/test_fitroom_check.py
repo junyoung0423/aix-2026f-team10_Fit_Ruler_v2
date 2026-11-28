@@ -22,7 +22,7 @@ from fitting.verify.visual_check import (
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = json.loads((ROOT / "config" / "validate" / "fitroom_check_v1.json").read_text("utf-8"))
-VIDEO = FitRoomVideoCriteria.from_config(CONFIG, source="fitroom_check_v1@1.1.0")
+VIDEO = FitRoomVideoCriteria.from_config(CONFIG, source="fitroom_check_v1@1.2.0")
 FRAME = VisualCriteria.from_config(
     json.loads((ROOT / "config" / "validate" / "visual_check_v1.json").read_text("utf-8"))
 )
@@ -47,10 +47,11 @@ def test_criteria_come_from_the_experiments():
     assert VIDEO.end_frame_gap_max == 6.0  # 4초 1/4 바퀴 왕복 1.8~5.0 (1.0.0은 8초 한 바퀴 4.0)
     assert VIDEO.jump_ratio_max == 3.5  # 정상 1.6~3.0 · 장면이 끊긴 영상 4.0~4.3
     assert VIDEO.jump_median_floor == 2.0  # 실제 회전 영상 중앙값 3.1~4.4
-    assert VIDEO.lightness_range_max == 6.0  # Veo 2.7~5.0 · LTX 6.4~8.9
+    # 1.2.0: 실제 8초 한 바퀴 7편 0.6~6.5(6.5는 옆모습 그늘). 1.1.0까지 6.0(Veo 2.7~5.0 · LTX 6.4~8.9)
+    assert VIDEO.lightness_range_max == 8.0
     assert VIDEO.lightness_weight == 2.55
     assert VIDEO.garment_min_fraction == 0.01  # 9편 시점마다 옷 비율 최소 0.094
-    assert VIDEO.to_record()["source"] == "fitroom_check_v1@1.1.0"
+    assert VIDEO.to_record()["source"] == "fitroom_check_v1@1.2.0"
     assert VIDEO.to_record()["jump_ratio_max"] == 3.5
     with pytest.raises(ValueError, match="video"):
         FitRoomVideoCriteria.from_config({})
@@ -106,7 +107,7 @@ def test_measured_violations_fail(fit_values, video_values, fails):
 
 
 def test_limits_are_inclusive():
-    measured = video(end_frame_gap=6.0, lightness=(20.0, 26.0), jump_ratio=3.5)
+    measured = video(end_frame_gap=6.0, lightness=(20.0, 28.0), jump_ratio=3.5)
     result = judge_fitroom(fit(), measured, VIDEO)
     assert result.status == PASS
 

@@ -32,8 +32,9 @@ FITROOM = load_fitroom_config()
 JOB = "jobfv"
 TURN_SIZE = (180, 240)
 TURN_FRAMES = 73  # 24fps 3초 + 1: 1초 간격 시점 0·1·2·3초
-# 옷이 밝아진 프레임(BGR). 네이비 L* 약 21 → 28로, 옷 색 거리 25 안이라 옷으로 잡히고 밝기만 바뀐다
-LIGHT_NAVY = (100, 66, 48)
+# 옷이 밝아진 프레임(BGR). 네이비 L* 약 21 → 30으로(차이 약 9.0, 기준 8.0 초과), 옷 색 거리 약 23.2로 25 안이라
+# 옷으로 잡히고 밝기만 바뀐다
+LIGHT_NAVY = (106, 71, 51)
 
 
 def png(path: Path, image) -> Path:
@@ -91,7 +92,7 @@ def media(tmp_path_factory) -> dict:
 
 
 def test_config_loads():
-    assert FITROOM.source == "fitroom_check_v1@1.1.0"
+    assert FITROOM.source == "fitroom_check_v1@1.2.0"
     assert FITROOM.path == "config/validate/fitroom_check_v1.json"
     assert DEFAULT_FITROOM_CONFIG.is_file()
     assert FITROOM.align == FitAlign(0.9, 1.15, 0.01, 0.08)  # 사진 맞춤 범위
@@ -126,7 +127,7 @@ def test_steady_video_has_small_end_gap_and_lightness_range(media):
 def test_lightened_garment_raises_the_lightness_range(media):
     measure, _, _ = measure_video(media["flicker"], FITROOM.video)
     assert measure.garment_missing == 0  # 옷으로는 잡힌다
-    assert measure.lightness_range > 6.0
+    assert measure.lightness_range > FITROOM.video.lightness_range_max
 
 
 def test_recolored_garment_is_counted_as_missing_not_skipped(media):
@@ -166,8 +167,9 @@ def test_black_video_is_detected(media):
     [
         ("fit", "steady", PASS, ()),
         ("fit_red", "steady", FAIL, ("fit_frame",)),
-        ("fit", "flicker", FAIL, ("lightness_range",)),
-        # 아래 둘은 한 프레임 만에 바뀌는 합성 영상이라 화면 튐으로도 잡힌다
+        # 아래 셋은 한 프레임 만에 바뀌는 합성 영상이라 화면 튐으로도 잡힌다
+        # (밝기 흔들림은 1.2.0 기준 8.0을 넘기려고 L* 차이를 약 9로 키워 한 프레임 변화도 커졌다)
+        ("fit", "flicker", FAIL, ("lightness_range", "frame_jump")),
         ("fit", "recolor", FAIL, ("garment_missing", "frame_jump")),
         ("fit", "unfinished", FAIL, ("end_frame_gap", "frame_jump")),
         ("fit", "black", FAIL, ("black",)),
@@ -242,11 +244,11 @@ def test_validator_uses_the_fitroom_check_when_the_fit_frame_exists(tmp_path, me
     assert data["check"]["check_version"] == "fitroom_check_v1"
     assert data["check"]["human_review_required"] is True
     assert data["check"]["video_times"] == [0.0, 1.0, 2.0, 3.0]
-    assert data["fitroom_config"]["source"] == "fitroom_check_v1@1.1.0"
+    assert data["fitroom_config"]["source"] == "fitroom_check_v1@1.2.0"
     directory = tmp_path / "work" / JOB / "validate"
     assert (directory / "fitroom_sheet.png").is_file()
     assert (directory / "masks" / "fit_frame.png").is_file()
-    assert result.tool_versions["fitroom_config"] == "fitroom_check_v1@1.1.0"
+    assert result.tool_versions["fitroom_config"] == "fitroom_check_v1@1.2.0"
 
 
 @pytest.mark.parametrize(
