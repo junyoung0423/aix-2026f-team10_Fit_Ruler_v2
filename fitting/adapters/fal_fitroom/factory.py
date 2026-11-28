@@ -11,8 +11,8 @@
 회전 영상 맨 위 자르기는 Blender로 H.264를 다시 쓰므로 `settings.blender_path`(BLENDER_PATH, 없으면
 BLENDER_EXE)를 넘긴다. 없으면 실사화가 fal을 부르기 전에 멈춘다(착장·렌더도 Blender가 있어야 한다).
 
-사진·회전 문장의 사람은 환경변수 `FIT_REALIZE_PERSON`("man"·"woman")으로 정한다. 비어 있으면 정하지
-않는다("person"). 앱에 성별 입력이 없어서, 한 사람만 보이는 시연 서버처럼 필요할 때만 켠다.
+사진 문장에 붙일 사람은 환경변수 `FIT_REALIZE_PERSON`("man"·"woman")으로 정한다. 비어 있으면 정하지
+않는다. 앱에 성별 입력이 없어서, 한 사람만 보이는 시연 서버처럼 필요할 때만 켠다.
 """
 
 from __future__ import annotations

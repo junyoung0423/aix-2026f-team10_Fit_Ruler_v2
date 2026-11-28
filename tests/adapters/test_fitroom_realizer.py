@@ -736,14 +736,14 @@ def test_the_person_is_unspecified_by_default(tmp_path, media):
     assert realizer.plan(request(), GARMENT)["photo_person"] == "unspecified"
 
 
-def test_the_person_option_names_an_adult_man_in_the_photo_and_the_turn(tmp_path, media):
+def test_the_person_option_appends_an_adult_man_note_to_the_photo_only(tmp_path, media):
     client = FakeFal()
     realizer = make(tmp_path, media, client, photo_person="man")
     result = realizer.realize(request(), GARMENT)
     photo, pose, turn = (submit[1] for submit in client.submits)
-    assert "Make it a real adult man with natural skin" in photo["prompt"]
-    assert "A real adult man stands on the same spot" in turn["prompt"]
-    assert "adult man" not in pose["prompt"]  # 자세 사진은 '같은 사람'으로 둔다
+    assert "Make it a real person with natural skin" in photo["prompt"]  # 문장은 그대로
+    assert "The person is an adult man." in photo["prompt"]  # 끝에 한 문장만 붙인다
+    assert "adult man" not in pose["prompt"] and "adult man" not in turn["prompt"]
     assert result.tool_versions["photo_person"] == "man"
     plan = realizer.plan(request(), GARMENT)
-    assert plan["photo_person"] == "man" and plan["prompts"]["person"] == "adult man"
+    assert plan["photo_person"] == "man" and plan["prompts"]["person"] == "man"

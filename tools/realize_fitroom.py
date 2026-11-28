@@ -131,7 +131,7 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument(
         "--person",
         choices=sorted(PERSONS),
-        help="사진·회전 문장의 사람(기본은 정하지 않음: a real person)",
+        help="사진 문장 끝에 붙일 사람(기본은 정하지 않음, 형상은 그대로 두라고 적는다)",
     )
     parser.add_argument("--max-cost-usd", type=float, default=3.0, help="예상 비용 합 상한")
     parser.add_argument("--timeout", type=int, default=900, help="전체 대기 상한(초)")
@@ -255,7 +255,7 @@ def main(argv: list[str] | None = None) -> int:
     guide_text = "켬(렌더 옷 영역 흰 실루엣)" if plan["photo_guide"] != "off" else "끔"
     print(f"  사진 기준 그림 {guide_text}")
     person = plan["photo_person"]
-    person_text = "정하지 않음(a real person)" if person == "unspecified" else person
+    person_text = "정하지 않음" if person == "unspecified" else f"{person}(사진 문장에 덧붙임)"
     print(f"  사람 {person_text}")
     print(
         f"예상 비용 합 ${cost['total']:.4f}(사진을 다시 만들면 최대 ${cost['max_total']:.4f}) / "

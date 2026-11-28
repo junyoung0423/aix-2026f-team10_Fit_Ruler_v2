@@ -14,8 +14,8 @@
    - 기준 그림(`photo_mask_reference`, 기본 끔): 렌더 옷 영역의 흰 실루엣을 둘째 그림으로 같이
      보내고 사진 문장 뒤에 `photo_guide` 문장을 붙인다. 실제 호출로 효과를 확인하기 전이라 기본은
      끈다
-   - 사람(`photo_person`, 기본 없음): "man"·"woman"이면 사진·회전 문장의 사람을 정한다(문장 판
-     `fitroom_prompt_v6`). 앱에 성별 입력이 없어 기본은 정하지 않는다
+   - 사람(`photo_person`, 기본 없음): "man"·"woman"이면 사진 문장 끝에 그 사람이라는 문장을 붙인다
+     (문장 판 `fitroom_prompt_v7`, 형상은 그대로). 앱에 성별 입력이 없어 기본은 정하지 않는다
 2. `pose`(`pose_step`, 기본 켬): 1의 사진에서 팔을 내린 정면 사진 `{job}_realize_pose.png`
    (Nano Banana Pro 편집). 1의 사진은 렌더의 A자세라 팔이 벌어져 있다
 3. `turn`: 시작·끝을 2의 사진(끄면 1의 사진)으로 둔 8초 한 바퀴 영상 `{job}_video.mp4`
@@ -166,7 +166,7 @@ class FitRoomOptions:
     photo_attempts: int = 3
     # 렌더 옷 영역(흰 실루엣)을 사진 단계의 둘째 그림으로 같이 보낸다(실제 효과 확인 전이라 기본 끔)
     photo_mask_reference: bool = False
-    # 사진·회전 문장의 사람("man"·"woman"). 앱에 성별 입력이 없어 기본은 정하지 않는다("person")
+    # 사진 문장에 붙일 사람("man"·"woman"). 앱에 성별 입력이 없어 기본은 정하지 않는다
     photo_person: str | None = None
 
 

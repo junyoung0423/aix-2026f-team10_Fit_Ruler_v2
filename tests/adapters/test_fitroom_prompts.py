@@ -1,4 +1,4 @@
-"""피팅룸 실사화 문장(`fitroom_prompt_v6`)과 D5 프롬프트의 피팅룸 판(`realize_prompt_v2`) 테스트."""
+"""피팅룸 실사화 문장(`fitroom_prompt_v7`)과 D5 프롬프트의 피팅룸 판(`realize_prompt_v2`) 테스트."""
 
 from pathlib import Path
 
@@ -44,7 +44,7 @@ def test_pants_contrast_with_the_garment():
 
 def test_prompts_keep_the_fit_framing_and_face_rule():
     p = build_fitroom_prompts(NAVY)
-    assert p.version == FITROOM_PROMPT_VERSION == "fitroom_prompt_v6"
+    assert p.version == FITROOM_PROMPT_VERSION == "fitroom_prompt_v7"
     # v5: 기준 그림 문장은 따로 두고, 사진 문장에는 붙지 않는다(실사화 옵션을 켤 때만 붙인다)
     assert "black-and-white silhouette" in p.photo_guide and p.photo_guide not in p.photo
     assert p.to_dict()["photo_guide"] == p.photo_guide
@@ -87,21 +87,22 @@ def test_garment_text_overrides_and_must_not_be_blank():
         build_fitroom_prompts(NAVY, garment_text="  ")
 
 
-def test_person_is_unspecified_by_default_and_names_an_adult_when_set():
-    p = build_fitroom_prompts(NAVY)
-    assert p.person == "person"  # 기본은 성별을 정하지 않는다(앱에 성별 입력이 없다)
+def test_person_is_unspecified_by_default_and_only_appends_a_note_to_the_photo():
+    p = build_fitroom_prompts(BLACK)
+    assert p.person == "unspecified"  # 기본은 성별을 정하지 않는다(앱에 성별 입력이 없다)
     assert "Make it a real person with natural skin" in p.photo
-    assert "A real person stands on the same spot" in p.turn
+    assert "adult man" not in p.photo
     man = build_fitroom_prompts(BLACK, person="man")
-    assert man.person == "adult man" and man.to_dict()["person"] == "adult man"
-    assert "Make it a real adult man with natural skin" in man.photo
-    assert "A real adult man stands on the same spot" in man.turn
-    # 바뀌는 것은 사람 낱말뿐이다(끄면 v5와 같은 문장). 자세 문장은 '같은 사람'이라 그대로다
-    base = build_fitroom_prompts(BLACK)
-    assert man.photo.replace("adult man", "person") == base.photo
-    assert man.turn.replace("adult man", "person") == base.turn
-    assert man.pose == base.pose
-    assert "a real adult woman" in build_fitroom_prompts(NAVY, person="woman").photo
+    assert man.person == "man" and man.to_dict()["person"] == "man"
+    # v7: 사진 문장은 그대로 두고 끝에 한 문장만 붙인다
+    # (주어를 바꾼 v6는 사진이 팔을 내리고 멀리 찍었다)
+    assert man.photo.startswith(p.photo + " The person is an adult man. ")
+    assert "same raised A-pose arm angle" in man.photo
+    assert "head and face outside the frame" in man.photo
+    assert man.photo.endswith("natural light hair on the forearms.")
+    # 자세·회전 문장은 바꾸지 않는다(회전은 사진에서 시작·끝나 같은 사람이 돈다)
+    assert man.pose == p.pose and man.turn == p.turn
+    assert "The person is an adult woman." in build_fitroom_prompts(NAVY, person="woman").photo
     with pytest.raises(ValueError, match="사람"):
         build_fitroom_prompts(NAVY, person="child")
 
