@@ -550,12 +550,49 @@ def test_factory_builds_with_the_submit_retry_guard_and_the_photo_check(tmp_path
     assert realizer.photo_check == CHECK  # 사진 핏 확인은 검증 어댑터와 같은 기준
 
 
+def test_factory_reads_the_person_from_the_environment(tmp_path, monkeypatch):
+    pytest.importorskip("fal_client")
+    from fitting.adapters.fal_fitroom.factory import make_fitroom_realizer
+    from server.wiring import AdapterConfigError
+
+    monkeypatch.delenv("FIT_REALIZE_PERSON", raising=False)
+    assert make_fitroom_realizer(settings_for(tmp_path, key=True)).options.photo_person is None
+    monkeypatch.setenv("FIT_REALIZE_PERSON", " man ")
+    assert make_fitroom_realizer(settings_for(tmp_path, key=True)).options.photo_person == "man"
+    monkeypatch.setenv("FIT_REALIZE_PERSON", "")  # 비어 있으면 정하지 않는다
+    assert make_fitroom_realizer(settings_for(tmp_path, key=True)).options.photo_person is None
+    monkeypatch.setenv("FIT_REALIZE_PERSON", "child")
+    with pytest.raises(AdapterConfigError, match="FIT_REALIZE_PERSON"):
+        make_fitroom_realizer(settings_for(tmp_path, key=True))
+
+
+def test_factory_turns_on_the_photo_guide_from_the_environment(tmp_path, monkeypatch):
+    pytest.importorskip("fal_client")
+    from fitting.adapters.fal_fitroom.factory import make_fitroom_realizer
+    from server.wiring import AdapterConfigError
+
+    monkeypatch.delenv("FIT_REALIZE_PERSON", raising=False)
+    monkeypatch.delenv("FIT_REALIZE_PHOTO_GUIDE", raising=False)
+    realizer = make_fitroom_realizer(settings_for(tmp_path, key=True))
+    assert realizer.options.photo_mask_reference is False
+    for on in ("1", "true", " On "):
+        monkeypatch.setenv("FIT_REALIZE_PHOTO_GUIDE", on)
+        realizer = make_fitroom_realizer(settings_for(tmp_path, key=True))
+        assert realizer.options.photo_mask_reference is True
+    monkeypatch.setenv("FIT_REALIZE_PHOTO_GUIDE", "0")
+    realizer = make_fitroom_realizer(settings_for(tmp_path, key=True))
+    assert realizer.options.photo_mask_reference is False
+    monkeypatch.setenv("FIT_REALIZE_PHOTO_GUIDE", "maybe")
+    with pytest.raises(AdapterConfigError, match="FIT_REALIZE_PHOTO_GUIDE"):
+        make_fitroom_realizer(settings_for(tmp_path, key=True))
+
+
 def test_media_factory_turns_on_the_fitroom_check(tmp_path):
     from fitting.adapters.media.factory import make_validator
 
     validator = make_validator(settings_for(tmp_path, key=False))
     assert validator.fitroom is not None
-    assert validator.tool_versions()["fitroom_config"] == "fitroom_check_v1@1.1.0"
+    assert validator.tool_versions()["fitroom_config"] == "fitroom_check_v1@1.2.0"
 
 
 # --- 사진 핏 확인 ---------------------------------------------------------------------------
@@ -705,3 +742,29 @@ def test_the_guide_is_off_by_default_and_skipped_without_the_render_mask(tmp_pat
     realizer.realize(request(), GARMENT)
     assert client.submits[0][1]["image_urls"] == ["https://fal.example/upload/render_still.png"]
     assert realizer.plan(request(), GARMENT)["photo_guide"] == "off"
+
+
+# --- 사진·회전 문장의 사람 ----------------------------------------------------------------------
+
+
+def test_the_person_is_unspecified_by_default(tmp_path, media):
+    assert FitRoomOptions().photo_person is None
+    client = FakeFal()
+    realizer = make(tmp_path, media, client)
+    result = realizer.realize(request(), GARMENT)
+    assert "Make it a real person with natural skin" in client.submits[0][1]["prompt"]
+    assert result.tool_versions["photo_person"] == "unspecified"
+    assert realizer.plan(request(), GARMENT)["photo_person"] == "unspecified"
+
+
+def test_the_person_option_appends_an_adult_man_note_to_the_photo_only(tmp_path, media):
+    client = FakeFal()
+    realizer = make(tmp_path, media, client, photo_person="man")
+    result = realizer.realize(request(), GARMENT)
+    photo, pose, turn = (submit[1] for submit in client.submits)
+    assert "Make it a real person with natural skin" in photo["prompt"]  # 문장은 그대로
+    assert "The person is an adult man." in photo["prompt"]  # 끝에 한 문장만 붙인다
+    assert "adult man" not in pose["prompt"] and "adult man" not in turn["prompt"]
+    assert result.tool_versions["photo_person"] == "man"
+    plan = realizer.plan(request(), GARMENT)
+    assert plan["photo_person"] == "man" and plan["prompts"]["person"] == "man"

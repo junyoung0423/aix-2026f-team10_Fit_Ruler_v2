@@ -1,4 +1,4 @@
-"""피팅룸 실사화 문장(`fitroom_prompt_v5`)과 D5 프롬프트의 피팅룸 판(`realize_prompt_v2`) 테스트."""
+"""피팅룸 실사화 문장(`fitroom_prompt_v7`)과 D5 프롬프트의 피팅룸 판(`realize_prompt_v2`) 테스트."""
 
 from pathlib import Path
 
@@ -44,7 +44,7 @@ def test_pants_contrast_with_the_garment():
 
 def test_prompts_keep_the_fit_framing_and_face_rule():
     p = build_fitroom_prompts(NAVY)
-    assert p.version == FITROOM_PROMPT_VERSION == "fitroom_prompt_v5"
+    assert p.version == FITROOM_PROMPT_VERSION == "fitroom_prompt_v7"
     # v5: 기준 그림 문장은 따로 두고, 사진 문장에는 붙지 않는다(실사화 옵션을 켤 때만 붙인다)
     assert "black-and-white silhouette" in p.photo_guide and p.photo_guide not in p.photo
     assert p.to_dict()["photo_guide"] == p.photo_guide
@@ -77,7 +77,7 @@ def test_prompts_keep_the_fit_framing_and_face_rule():
     assert {"beard", "mouth", "lips", "jaw", "stubble"} <= negative
     assert "back view" not in negative  # 한 바퀴라 뒷모습을 보인다
     assert set(p.to_dict()) == {"version", "garment", "photo_garment", "pants", "photo", "pose",
-                                "turn", "turn_negative", "photo_guide"}
+                                "turn", "turn_negative", "photo_guide", "person"}
 
 
 def test_garment_text_overrides_and_must_not_be_blank():
@@ -85,6 +85,26 @@ def test_garment_text_overrides_and_must_not_be_blank():
     assert custom.garment == "plain red T-shirt"
     with pytest.raises(ValueError):
         build_fitroom_prompts(NAVY, garment_text="  ")
+
+
+def test_person_is_unspecified_by_default_and_only_appends_a_note_to_the_photo():
+    p = build_fitroom_prompts(BLACK)
+    assert p.person == "unspecified"  # 기본은 성별을 정하지 않는다(앱에 성별 입력이 없다)
+    assert "Make it a real person with natural skin" in p.photo
+    assert "adult man" not in p.photo
+    man = build_fitroom_prompts(BLACK, person="man")
+    assert man.person == "man" and man.to_dict()["person"] == "man"
+    # v7: 사진 문장은 그대로 두고 끝에 한 문장만 붙인다
+    # (주어를 바꾼 v6는 사진이 팔을 내리고 멀리 찍었다)
+    assert man.photo.startswith(p.photo + " The person is an adult man. ")
+    assert "same raised A-pose arm angle" in man.photo
+    assert "head and face outside the frame" in man.photo
+    assert man.photo.endswith("natural light hair on the forearms.")
+    # 자세·회전 문장은 바꾸지 않는다(회전은 사진에서 시작·끝나 같은 사람이 돈다)
+    assert man.pose == p.pose and man.turn == p.turn
+    assert "The person is an adult woman." in build_fitroom_prompts(NAVY, person="woman").photo
+    with pytest.raises(ValueError, match="사람"):
+        build_fitroom_prompts(NAVY, person="child")
 
 
 def test_d5_fitting_room_style_is_version_3_still_with_arms_down():

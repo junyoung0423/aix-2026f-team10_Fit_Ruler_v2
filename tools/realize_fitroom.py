@@ -36,6 +36,7 @@ import numpy as np
 
 from fitting.adapters.fal_fitroom.encode import DEFAULT_TOP_CROP_PX
 from fitting.adapters.fal_fitroom.factory import make_fitroom_realizer
+from fitting.adapters.fal_fitroom.prompts import PERSONS
 from fitting.adapters.fal_fitroom.realizer import FitRoomOptions, FitRoomRealizer, PhotoCheck
 from fitting.adapters.fal_fitroom.steps import (
     DEFAULT_TURN_MODEL,
@@ -127,6 +128,11 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
         help="렌더 옷 영역의 흰 실루엣을 사진 단계의 둘째 그림으로 같이 보낸다"
         "(기본 끔, --mask 필요)",
     )
+    parser.add_argument(
+        "--person",
+        choices=sorted(PERSONS),
+        help="사진 문장 끝에 붙일 사람(기본은 정하지 않음, 형상은 그대로 두라고 적는다)",
+    )
     parser.add_argument("--max-cost-usd", type=float, default=3.0, help="예상 비용 합 상한")
     parser.add_argument("--timeout", type=int, default=900, help="전체 대기 상한(초)")
     parser.add_argument("--out-dir", type=Path, help="결과 상위 폴더 (기본 artifacts/realize)")
@@ -204,6 +210,7 @@ def main(argv: list[str] | None = None) -> int:
         top_crop_px=args.top_crop,
         photo_attempts=args.photo_attempts,
         photo_mask_reference=args.photo_guide,
+        photo_person=args.person,
     )
     request = PortRequest(
         job_id=name,
@@ -247,6 +254,9 @@ def main(argv: list[str] | None = None) -> int:
         print("  사진 핏 확인 끔(렌더 옷 마스크가 없음, --mask)")
     guide_text = "켬(렌더 옷 영역 흰 실루엣)" if plan["photo_guide"] != "off" else "끔"
     print(f"  사진 기준 그림 {guide_text}")
+    person = plan["photo_person"]
+    person_text = "정하지 않음" if person == "unspecified" else f"{person}(사진 문장에 덧붙임)"
+    print(f"  사람 {person_text}")
     print(
         f"예상 비용 합 ${cost['total']:.4f}(사진을 다시 만들면 최대 ${cost['max_total']:.4f}) / "
         f"한도 ${options.max_cost_usd:.2f}"
